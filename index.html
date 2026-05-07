@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>접선의 기울기 탐색기 | 미적분 학습 도구</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e0dbd3;
+    --text: #1a1814;
+    --text2: #6b6560;
+    --text3: #a09890;
+    --accent: #2d6a4f;
+    --accent-light: #d8f3dc;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans KR', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    background: var(--text);
+    color: #fff;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  header .logo {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a09890;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 500;
+    color: #fff;
+  }
+  header .sub {
+    font-size: 12px;
+    color: #a09890;
+    margin-top: 2px;
+  }
+  header .divider { width: 1px; height: 36px; background: #3a3530; }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 80px);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+  }
+  .panel-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .func-label {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .func-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 12px;
+  }
+  .func-prefix {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .func-input-wrap input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+    padding: 10px 0;
+  }
+  .deriv-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .deriv-box span { color: var(--accent); font-weight: 500; }
+
+  /* Points */
+  .point-list { display: flex; flex-direction: column; gap: 8px; }
+  .point-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .point-dot {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+  .point-row input[type=number] {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .point-row input:focus { border-color: var(--accent); }
+  .rm-btn {
+    width: 26px; height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text3);
+    font-size: 16px; line-height: 1;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .rm-btn:hover { background: #fce8e8; border-color: #e57373; color: #c0392b; }
+  .add-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    font-family: var(--sans);
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+  .run-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    font-family: var(--sans);
+    letter-spacing: 0.02em;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .run-btn:hover { background: #1e5038; }
+  .run-btn:active { transform: scale(0.98); }
+
+  .err { color: #c0392b; font-size: 12px; margin-top: 4px; }
+
+  .sep { height: 1px; background: var(--border); }
+
+  /* Main */
+  .main { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; }
+
+  .graph-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+  }
+  .graph-card-header {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .graph-card-header h2 {
+    font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .graph-card-header .tag {
+    font-size: 11px;
+    font-family: var(--mono);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: var(--text2);
+  }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* Table */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+  }
+  .table-card h2 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--surface2);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+  .rank-1 { background: #fff8e1; }
+  .rank-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--sans);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 180px;
+    color: var(--text3);
+    font-size: 13px;
+    gap: 8px;
+  }
+  .empty-icon { font-size: 32px; }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">수학 학습 도구</div>
+    <h1>접선의 기울기 탐색기</h1>
+    <div class="sub">도함수 그래프로 기울기 대소를 정확하게 비교하세요</div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div>
+      <div class="panel-title">다항함수 입력</div>
+      <div class="func-label">f(x) =</div>
+      <div class="func-input-wrap">
+        <span class="func-prefix">f(x) =</span>
+        <input type="text" id="funcInput" placeholder="x^3 - 3*x^2 + 2" value="x^3 - 3*x^2 + 2" />
+      </div>
+      <div class="deriv-box" style="margin-top:10px;" id="derivDisplay">
+        f′(x) = <span>—</span>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div>
+      <div class="panel-title">비교할 x 좌표</div>
+      <div class="point-list" id="pointList"></div>
+      <button class="add-btn" onclick="addPoint()" style="margin-top:8px;">
+        <span style="font-size:18px; line-height:1;">+</span> 좌표 추가
+      </button>
+    </div>
+
+    <div id="errMsg" class="err"></div>
+
+    <div class="sep"></div>
+
+    <button class="run-btn" onclick="run()">그래프 그리기 →</button>
+
+    <div style="font-size:11px; color:var(--text3); line-height:1.6;">
+      <b>입력 형식 안내</b><br>
+      · 곱셈: <code>3*x^2</code><br>
+      · 거듭제곱: <code>x^3</code><br>
+      · 음수항: <code>-2*x + 1</code>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="graph-card">
+      <div class="graph-card-header">
+        <h2>원함수</h2>
+        <span class="tag" id="funcTag">f(x)</span>
+      </div>
+      <div class="chart-wrap" id="wrapF">
+        <div class="empty-state">
+          <div class="empty-icon">📈</div>
+          함수와 좌표를 입력하고 그래프를 그려보세요
+        </div>
+      </div>
+    </div>
+
+    <div class="graph-card">
+      <div class="graph-card-header">
+        <h2>도함수 (기울기)</h2>
+        <span class="tag" id="derivTag">f′(x)</span>
+      </div>
+      <div class="chart-wrap" id="wrapD">
+        <div class="empty-state">
+          <div class="empty-icon">📉</div>
+          도함수 그래프가 여기에 표시됩니다
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card" id="tableCard" style="display:none;">
+      <h2>접선의 기울기 비교표</h2>
+      <div style="overflow-x:auto;"><table id="slopeTable"></table></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const COLORS = [
+  {border:'#2d6a4f', bg:'rgba(45,106,79,0.12)', text:'#1b4332'},
+  {border:'#e07b39', bg:'rgba(224,123,57,0.12)', text:'#7c3100'},
+  {border:'#5b8dd9', bg:'rgba(91,141,217,0.12)', text:'#1a3a6e'},
+  {border:'#b5446e', bg:'rgba(181,68,110,0.12)', text:'#6b1033'},
+  {border:'#7b5ea7', bg:'rgba(123,94,167,0.12)', text:'#3d1e6d'},
+  {border:'#c0952a', bg:'rgba(192,149,42,0.12)', text:'#6b4e00'},
+];
+
+let points = [];
+let chartF = null, chartD = null;
+
+function addPoint(val='') {
+  points.push({ id: Date.now() + Math.random(), val });
+  renderPoints();
+}
+
+function removePoint(id) {
+  points = points.filter(p => p.id !== id);
+  renderPoints();
+}
+
+function renderPoints() {
+  const list = document.getElementById('pointList');
+  list.innerHTML = '';
+  points.forEach((p, i) => {
+    const c = COLORS[i % COLORS.length];
+    const label = String.fromCharCode(65 + i);
+    const div = document.createElement('div');
+    div.className = 'point-row';
+    div.innerHTML = `
+      <div class="point-dot" style="border-color:${c.border};background:${c.bg};color:${c.text};">${label}</div>
+      <input type="number" step="0.5" placeholder="x 값" value="${p.val}"
+        oninput="points[${i}].val=this.value" />
+      <button class="rm-btn" onclick="removePoint(${p.id})" aria-label="제거">×</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function evalF(expr) {
+  const e = expr.replace(/\s/g,'').replace(/\^/g,'**');
+  return x => { try { return Function('x',`"use strict";return (${e})`)(x); } catch { return NaN; } };
+}
+
+function evalDF(expr) {
+  const f = evalF(expr);
+  const h = 1e-7;
+  return x => (f(x+h) - f(x-h)) / (2*h);
+}
+
+function derivStr(expr) {
+  try {
+    const norm = (expr.replace(/\s/g,'').startsWith('-') ? '' : '+') + expr.replace(/\s/g,'');
+    const re = /([+-][^+-]*)/g;
+    let m, terms = [];
+    while ((m = re.exec(norm)) !== null) {
+      let t = m[0];
+      const sign = t[0] === '-' ? -1 : 1;
+      t = t.slice(1);
+      if (t.includes('x')) {
+        const xi = t.indexOf('x');
+        const coefStr = t.substring(0, xi);
+        const rest = t.substring(xi+1);
+        let exp = 1;
+        if (rest.startsWith('^') || rest.startsWith('**')) exp = parseFloat(rest.replace(/^\^|\*\*/,''));
+        let coef = (!coefStr || coefStr==='+') ? 1 : coefStr==='-' ? -1 : parseFloat(coefStr);
+        coef *= sign;
+        const nc = coef * exp, ne = exp - 1;
+        if (nc === 0) continue;
+        if (ne === 0) terms.push(`${nc}`);
+        else if (ne === 1) terms.push(`${nc}x`);
+        else terms.push(`${nc}x^${ne}`);
+      }
+    }
+    if (!terms.length) return '0';
+    return terms.map((t,i) => i===0 ? t : (t.startsWith('-') ? t : '+'+t)).join('');
+  } catch { return '—'; }
+}
+
+function linspace(a, b, n) {
+  return Array.from({length:n}, (_,i) => a + (b-a)*i/(n-1));
+}
+
+function makeCanvas(wrapperId) {
+  const wrap = document.getElementById(wrapperId);
+  wrap.innerHTML = '';
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'absolute';
+  canvas.style.top = '0'; canvas.style.left = '0';
+  canvas.style.width = '100%'; canvas.style.height = '100%';
+  wrap.style.position = 'relative';
+  wrap.appendChild(canvas);
+  return canvas;
+}
+
+function run() {
+  document.getElementById('errMsg').textContent = '';
+  const expr = document.getElementById('funcInput').value.trim();
+  if (!expr) { document.getElementById('errMsg').textContent = '함수를 입력하세요.'; return; }
+
+  const xVals = points.map(p => parseFloat(p.val)).filter(v => !isNaN(v));
+  if (xVals.length < 2) { document.getElementById('errMsg').textContent = 'x 좌표를 2개 이상 입력하세요.'; return; }
+
+  const f = evalF(expr);
+  const df = evalDF(expr);
+  const ds = derivStr(expr);
+
+  document.getElementById('derivDisplay').innerHTML = `f′(x) = <span>${ds}</span>`;
+  document.getElementById('funcTag').textContent = `f(x) = ${expr}`;
+  document.getElementById('derivTag').textContent = `f′(x) = ${ds}`;
+
+  const margin = 2.5;
+  const xMin = Math.min(...xVals) - margin;
+  const xMax = Math.max(...xVals) + margin;
+  const xs = linspace(xMin, xMax, 300);
+  const ys = xs.map(f);
+  const dys = xs.map(df);
+
+  const gridColor = 'rgba(0,0,0,0.06)';
+  const axisColor = '#a09890';
+
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    animation: { duration: 500 },
+    plugins: { legend: { display: false }, tooltip: {
+      mode:'index', intersect:false,
+      callbacks: { label: ctx => `  ${ctx.dataset.label||''}: ${typeof ctx.raw === 'object' ? ctx.raw?.y?.toFixed(3) : (+ctx.raw).toFixed(3)}` }
+    }},
+    scales: {
+      x: { type:'linear', min:xMin, max:xMax, grid:{ color:gridColor }, ticks:{ color:axisColor, maxTicksLimit:8, callback:v=>(+v).toFixed(1) } },
+      y: { grid:{ color:gridColor }, ticks:{ color:axisColor, maxTicksLimit:6, callback:v=>(+v).toFixed(2) } }
+    }
+  };
+
+  if (chartF) chartF.destroy();
+  if (chartD) chartD.destroy();
+
+  // F Chart
+  const canvasF = makeCanvas('wrapF');
+  const fPointDatasets = xVals.map((xv,i) => ({
+    type:'scatter', label:`점 ${String.fromCharCode(65+i)}`, data:[{x:xv, y:f(xv)}],
+    backgroundColor: COLORS[i%COLORS.length].border,
+    borderColor: '#fff', borderWidth:2,
+    pointRadius:8, pointHoverRadius:10, order:0
+  }));
+  const tangentDatasets = xVals.map((xv,i) => {
+    const slope = df(xv); const tw = (xMax-xMin)*0.15;
+    const tdata = xs.map(x => {
+      const d = Math.abs(x-xv);
+      return d <= tw ? {x, y: slope*(x-xv)+f(xv)} : null;
+    }).filter(Boolean);
+    return { type:'line', data:tdata, borderColor:COLORS[i%COLORS.length].border,
+      borderWidth:1.5, borderDash:[5,4], pointRadius:0, order:1, parsing:false };
+  });
+
+  chartF = new Chart(canvasF, {
+    type:'line',
+    data: {
+      datasets: [
+        { data: xs.map((x,i)=>({x,y:ys[i]})), parsing:false, borderColor:'#1a1814', borderWidth:2.5, pointRadius:0, tension:0.3, order:2 },
+        ...tangentDatasets, ...fPointDatasets
+      ]
+    },
+    options: { ...baseOpts }
+  });
+
+  // D Chart
+  const canvasD = makeCanvas('wrapD');
+  const dPointDatasets = xVals.map((xv,i) => ({
+    type:'scatter', label:`f′(${xv.toFixed(1)})`, data:[{x:xv, y:df(xv)}],
+    backgroundColor: COLORS[i%COLORS.length].border,
+    borderColor:'#fff', borderWidth:2,
+    pointRadius:8, pointHoverRadius:10, order:0
+  }));
+
+  chartD = new Chart(canvasD, {
+    type:'line',
+    data: {
+      datasets: [
+        { data: xs.map((x,i)=>({x,y:dys[i]})), parsing:false, borderColor:'#1a1814', borderWidth:2.5, pointRadius:0, tension:0.3, order:2 },
+        { data: xs.map(x=>({x,y:0})), parsing:false, borderColor:'rgba(0,0,0,0.2)', borderWidth:1, borderDash:[3,3], pointRadius:0, order:3 },
+        ...dPointDatasets
+      ]
+    },
+    options: { ...baseOpts }
+  });
+
+  // Table
+  const rows = xVals.map((xv,i) => ({
+    label: String.fromCharCode(65+i), x:xv, fx:f(xv), dfx:df(xv),
+    color: COLORS[i%COLORS.length]
+  }));
+  const sorted = [...rows].sort((a,b) => b.dfx - a.dfx);
+  const rankMap = {};
+  sorted.forEach((r,i) => rankMap[r.label] = i+1);
+
+  const rankColors = ['#b7791f','#718096','#975a16'];
+  const rankBgs = ['#fff8e1','#f7fafc','#fffaf0'];
+  const rankLabels = ['1위 (최대)','2위','3위','4위','5위','6위'];
+
+  document.getElementById('slopeTable').innerHTML =
+    `<tr><th>점</th><th>x 좌표</th><th>f(x)</th><th>f′(x) — 기울기</th><th>순위</th></tr>` +
+    rows.map(r => {
+      const rank = rankMap[r.label];
+      const rc = rankColors[rank-1] || '#718096';
+      const rb = rankBgs[rank-1] || '#fff';
+      return `<tr style="${rank===1?'background:#fffbeb':''}">
+        <td><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid ${r.color.border};background:${r.color.bg};color:${r.color.text};font-size:12px;font-weight:600;font-family:var(--sans);">${r.label}</span></td>
+        <td>${r.x.toFixed(2)}</td>
+        <td>${r.fx.toFixed(4)}</td>
+        <td style="font-weight:500;color:${r.color.text};">${r.dfx.toFixed(4)}</td>
+        <td><span class="rank-badge" style="background:${rb};color:${rc};border:1px solid ${rc}30;">${rankLabels[rank-1]||rank+'위'}</span></td>
+      </tr>`;
+    }).join('');
+
+  document.getElementById('tableCard').style.display = 'block';
+}
+
+// Init
+addPoint(-1);
+addPoint(1);
+addPoint(2.5);
+run();
+</script>
+</body>
+</html>
